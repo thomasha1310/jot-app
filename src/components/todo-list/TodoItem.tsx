@@ -1,4 +1,6 @@
-import { X } from "lucide-react";
+import { useSortable } from "@dnd-kit/react/sortable";
+import { GripVertical, X } from "lucide-react";
+import { DRAG } from "../../lib/drag";
 import { inkClass, inkColor } from "../../lib/ink";
 import { relativeDay } from "../../lib/dates";
 import { useAppStore } from "../../store";
@@ -7,9 +9,17 @@ import { Checkbox } from "../ui/Checkbox";
 
 interface TodoItemProps {
     todo: Todo;
+    index: number;
 }
 
-export function TodoItem({ todo }: TodoItemProps) {
+export function TodoItem({ todo, index }: TodoItemProps) {
+    // Drag by the handle only, so clicking the checkbox or text never starts a drag.
+    const { ref, handleRef, isDragging } = useSortable({
+        id: todo.id,
+        index,
+        type: DRAG.todo,
+        accept: DRAG.todo,
+    });
     const toggleTodo = useAppStore((s) => s.toggleTodo);
     const deleteTodo = useAppStore((s) => s.deleteTodo);
     const item = useAppStore((s) =>
@@ -25,7 +35,18 @@ export function TodoItem({ todo }: TodoItemProps) {
     const ink = todo.isCompleted ? "ink ink-done" : item ? inkClass(item.status) : "ink ink-plain";
 
     return (
-        <li className="group flex items-start gap-2.5">
+        <li ref={ref} className="group relative flex items-start gap-2.5">
+            {/* Sits in the list's left gutter, so the checkboxes stay in line with the + row. */}
+            <button
+                ref={handleRef}
+                type="button"
+                aria-label={`Reorder “${todo.name}”`}
+                className={`absolute top-[0.2em] -left-5 flex h-[1.15em] cursor-grab touch-none items-center rounded text-pencil group-hover:opacity-100 hover:text-paper focus-visible:opacity-100 active:cursor-grabbing ${
+                    isDragging ? "opacity-100" : "opacity-0"
+                }`}
+            >
+                <GripVertical className="size-4" />
+            </button>
             <Checkbox
                 checked={todo.isCompleted}
                 onChange={() => toggleTodo(todo.id)}

@@ -29,8 +29,8 @@ export function TodoList() {
 
             {/* Padding gives the checkbox flicks room: a scroll container clips both axes. */}
             <ul className="-mx-6 -mt-4 min-h-0 space-y-3 overflow-y-auto px-6 pt-4 pb-2 font-hand text-xl leading-snug">
-                {todos.map((todo) => (
-                    <TodoItem key={todo.id} todo={todo} />
+                {todos.map((todo, index) => (
+                    <TodoItem key={todo.id} todo={todo} index={index} />
                 ))}
                 <TodoItemNew />
             </ul>
