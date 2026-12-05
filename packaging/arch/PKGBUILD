@@ -17,7 +17,7 @@ makedepends=('cargo' 'nodejs' 'npm')
 # Arch's LTO flags break linking for Rust crates with C deps.
 options=('!lto')
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
-sha256sums=('5b5f19a000e5bc593f619e2e364b5daea8333debaaf8a48e2d8b39369c47fa9f')
+sha256sums=('fa25762dfe6de6848125ac21ccc27dd71f8e36dc109e2072665e9859b54f858c')
 
 prepare() {
   cd "$pkgname-$pkgver"
