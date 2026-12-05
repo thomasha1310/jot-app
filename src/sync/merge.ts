@@ -25,6 +25,10 @@ function mergeRecords<T extends Versioned>(
         .filter((r) => !(r.id in deletions) || r.updatedAt > deletions[r.id]);
 }
 
+/** Todos without an order (data from before v1.1) keep their place at the end. */
+export const byOrder = (a: { order?: number }, b: { order?: number }) =>
+    (a.order ?? Number.MAX_VALUE) - (b.order ?? Number.MAX_VALUE);
+
 /**
  * Combines two copies of the data, record by record, keeping the newest edit
  * of each. Deterministic and idempotent, so it's safe to run on every sync.
@@ -45,7 +49,7 @@ export function mergeStates(first: AppState, second: AppState, now = Date.now())
         version: first.version,
         courses: mergeRecords(first.courses, second.courses, deletions),
         courseItems: mergeRecords(first.courseItems, second.courseItems, deletions),
-        todos: mergeRecords(first.todos, second.todos, deletions),
+        todos: mergeRecords(first.todos, second.todos, deletions).sort(byOrder),
         settings: newerSettings.settings,
         settingsUpdatedAt: newerSettings.settingsUpdatedAt,
         deletions,

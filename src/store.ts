@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { normalizeDate } from "./lib/dates";
-import { mergeStates } from "./sync/merge";
+import { byOrder, mergeStates } from "./sync/merge";
 import type { AppState, Course, CourseItem, Settings, Todo } from "./types";
 
 type NewRecord<T> = Omit<T, "updatedAt">;
@@ -17,6 +17,8 @@ interface AppStore extends AppState {
     /** Adds a todo linked to an assignment/exam. Returns false if one already exists. */
     addTodoFromItem: (itemId: string) => boolean;
     toggleTodo: (id: string) => void;
+    /** Moves a todo to `toIndex` in the list (its index once it's there). */
+    moveTodo: (id: string, toIndex: number) => void;
     deleteTodo: (id: string) => void;
     clearCompletedTodos: () => void;
     updateSettings: (settings: Partial<Settings>) => void;
@@ -51,7 +53,10 @@ export function normalizeState(data: Partial<AppState>): AppState {
             ...stamp(item),
             date: normalizeDate(item.date),
         })),
-        todos: (data.todos ?? []).map(stamp),
+        // Older data has no order field: the array order becomes the order.
+        todos: (data.todos ?? [])
+            .map((todo, i) => ({ ...stamp(todo), order: todo.order ?? i }))
+            .sort(byOrder),
         settings: { ...defaultSettings, ...data.settings },
         settingsUpdatedAt: data.settingsUpdatedAt ?? 0,
         deletions: data.deletions ?? {},
@@ -69,7 +74,11 @@ export const pickData = (s: AppState): AppState => ({
     deletions: s.deletions,
 });
 
-const reopenedStatus = (item: CourseItem): CourseItem["status"] =>
+/** An order value after every todo in the list. */
+const orderAfterAll = (todos: Todo[]) =>
+    todos.reduce((max, t) => Math.max(max, t.order ?? -1), -1) + 1;
+
+const reopenedStatus =(item: CourseItem): CourseItem["status"] =>
     item.type === "assignment" ? "in_progress" : "not_started";
 
 export const useAppStore = create<AppStore>()(
@@ -141,7 +150,9 @@ export const useAppStore = create<AppStore>()(
                     })),
 
                 addTodo: (todo) =>
-                    set((state) => ({ todos: [...state.todos, { ...todo, updatedAt: now() }] })),
+                    set((state) => ({
+                        todos: [...state.todos, { ...todo, order: orderAfterAll(state.todos), updatedAt: now() }],
+                    })),
                 addTodoFromItem: (itemId) => {
                     const { courseItems, todos } = get();
                     const item = courseItems.find((t) => t.id === itemId);
@@ -154,6 +165,7 @@ export const useAppStore = create<AppStore>()(
                                 name: item.name,
                                 isCompleted: item.status === "complete",
                                 linkedItemId: itemId,
+                                order: orderAfterAll(todos),
                                 updatedAt: now(),
                             },
                         ],
@@ -180,6 +192,35 @@ export const useAppStore = create<AppStore>()(
                                           : item,
                                   ) as CourseItem[])
                                 : state.courseItems,
+                        };
+                    }),
+                moveTodo: (id, toIndex) =>
+                    set((state) => {
+                        const moving = state.todos.find((t) => t.id === id);
+                        if (!moving) return {};
+                        const rest = state.todos.filter((t) => t.id !== id);
+                        const before = rest[toIndex - 1]?.order;
+                        const after = rest[toIndex]?.order;
+                        const order =
+                            before === undefined
+                                ? (after ?? 0) - 1
+                                : after === undefined
+                                  ? before + 1
+                                  : (before + after) / 2;
+
+                        const list = [...rest];
+                        list.splice(toIndex, 0, moving);
+                        // Halving the same gap ~50 times runs out of float precision:
+                        // then renumber, which touches every todo whose order changes.
+                        const fits =
+                            (before === undefined || order > before) &&
+                            (after === undefined || order < after);
+                        return {
+                            todos: list.map((t, i) => {
+                                if (t.id === id) return { ...t, order: fits ? order : i, updatedAt: now() };
+                                if (fits || t.order === i) return t;
+                                return { ...t, order: i, updatedAt: now() };
+                            }),
                         };
                     }),
                 deleteTodo: (id) =>
@@ -238,7 +279,8 @@ export const useAppStore = create<AppStore>()(
         },
         {
             name: "jot-app-storage",
-            version: 2,
+            // 3: todos gained `order`.
+            version: 3,
             migrate: (persisted) => normalizeState(persisted as Partial<AppState>),
         },
     ),

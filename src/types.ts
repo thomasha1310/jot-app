@@ -41,6 +41,11 @@ export const TodoSchema = z.object({
     updatedAt,
     name: z.string(),
     isCompleted: z.boolean(),
+    /**
+     * Position in the list, lowest first. Fractional, so moving a todo only
+     * rewrites that one record and a reorder syncs like any other edit.
+     */
+    order: z.number().optional(),
     /** Set when the todo was made by dragging an assignment/exam into the list. */
     linkedItemId: z.string().optional(),
 });

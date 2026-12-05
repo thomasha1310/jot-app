@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { beforeEach, describe, expect, it } from "vitest";
+import { normalizeState } from "../store";
 import type { AppState, Todo } from "../types";
 import { commitMessage, DATA_FILE, GitError, serialize, syncFolder, syncGit, type Backend } from "./core";
 
@@ -41,11 +42,9 @@ const backend: Backend = {
 const git = (dir: string, ...args: string[]) => backend.git(dir, args);
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const todo = (n: number, name: string, updatedAt: number, isCompleted = false): Todo => ({ id: id(n), name, updatedAt, isCompleted });
-const state = (todos: Todo[], deletions: Record<string, number> = {}): AppState => ({
-    version: "0.2.0", courses: [], courseItems: [], todos,
-    settings: { autoCompleteExams: false, showGreeting: true, quoteSource: "local", customQuotes: [] },
-    settingsUpdatedAt: 0, deletions,
-});
+// Normalized like the app's own state, so todos carry their list order.
+const state = (todos: Todo[], deletions: Record<string, number> = {}): AppState =>
+    normalizeState({ todos, deletions });
 const names = (s: AppState) => s.todos.map((t) => t.name).sort();
 const T = Date.now();
 
