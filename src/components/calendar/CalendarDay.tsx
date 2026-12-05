@@ -1,5 +1,6 @@
 import { useDroppable } from "@dnd-kit/react";
 import { Plus } from "lucide-react";
+import { DRAG } from "../../lib/drag";
 import type { Course, CourseItem } from "../../types";
 import { TaskCard } from "./TaskCard";
 
@@ -26,7 +27,7 @@ export function CalendarDay({
     onEditTask,
     onAddTask,
 }: CalendarDayProps) {
-    const { ref, isDropTarget } = useDroppable({ id: iso });
+    const { ref, isDropTarget } = useDroppable({ id: iso, accept: DRAG.courseItem });
     const label = date.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
 
     return (

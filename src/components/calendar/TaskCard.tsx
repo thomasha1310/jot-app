@@ -1,5 +1,6 @@
 import { useDraggable } from "@dnd-kit/react";
 import { ListChecks } from "lucide-react";
+import { DRAG } from "../../lib/drag";
 import { inkClass, inkColor, STATUS_LABEL } from "../../lib/ink";
 import { useAppStore } from "../../store";
 import type { Course, CourseItem } from "../../types";
@@ -11,7 +12,7 @@ interface TaskCardProps {
 }
 
 export function TaskCard({ task, course, onEdit }: TaskCardProps) {
-    const { ref, isDragging } = useDraggable({ id: task.id, data: task });
+    const { ref, isDragging } = useDraggable({ id: task.id, type: DRAG.courseItem, data: task });
     const onList = useAppStore((s) => s.todos.some((t) => t.linkedItemId === task.id));
     const isExam = task.type === "exam";
 

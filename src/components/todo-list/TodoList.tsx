@@ -1,4 +1,5 @@
 import { useDragOperation, useDroppable } from "@dnd-kit/react";
+import { DRAG } from "../../lib/drag";
 import { useAppStore } from "../../store";
 import { TodoItem } from "./TodoItem";
 import { TodoItemNew } from "./TodoItemNew";
@@ -8,9 +9,10 @@ export const TODO_DROP_ID = "todo-list";
 export function TodoList() {
     const todos = useAppStore((s) => s.todos);
     const clearCompletedTodos = useAppStore((s) => s.clearCompletedTodos);
-    const { ref, isDropTarget } = useDroppable({ id: TODO_DROP_ID });
+    const { ref, isDropTarget } = useDroppable({ id: TODO_DROP_ID, accept: DRAG.courseItem });
     const { source } = useDragOperation();
-    const isDragging = Boolean(source);
+    // Only a course item can be added; reordering a to-do shows no drop hint.
+    const isDragging = source?.type === DRAG.courseItem;
     const doneCount = todos.filter((t) => t.isCompleted).length;
 
     return (
