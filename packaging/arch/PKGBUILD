@@ -6,7 +6,7 @@
 # New release: bump pkgver (reset pkgrel=1), then run `updpkgsums`.
 
 pkgname=jot-app
-pkgver=1.1.0
+pkgver=1.2.0
 pkgrel=1
 pkgdesc="jot., a local-first planner for coursework"
 arch=('x86_64')
@@ -17,7 +17,7 @@ makedepends=('cargo' 'nodejs' 'npm')
 # Arch's LTO flags break linking for Rust crates with C deps.
 options=('!lto')
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
-sha256sums=('cb7d2be051c8ba86f9d53ac71842e020b09f3bfb6c3274417e2df79e3bf05f6d')
+sha256sums=('939546aa68ea1eaaf7340ae7c9f67ac0a2abd748804cb68972276211241d0936')
 
 prepare() {
   cd "$pkgname-$pkgver"
